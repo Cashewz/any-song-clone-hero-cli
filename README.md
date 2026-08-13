@@ -28,31 +28,68 @@ songhero https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b --gemini --video
 
 ## Installation
 
-### Prerequisites
+SongHero has three separate sets of dependencies: **system tools** (yt-dlp,
+ffmpeg), **Node packages**, and **Python packages**. Missing any one of them
+causes the pipeline to fail at a different step, so install all three.
+
+### 1. System tools
+
+`yt-dlp` downloads the audio/video from YouTube; `ffmpeg` converts it. Neither
+is an npm or pip package — install them with your system package manager.
 
 ```bash
 # macOS
 brew install yt-dlp ffmpeg
 
-# Python dependencies
-pip3 install librosa soundfile numpy scipy
+# Debian/Ubuntu
+sudo apt install yt-dlp ffmpeg
 ```
 
-### Install SongHero
+Verify: `yt-dlp --version` and `ffmpeg -version` should both print a version.
+
+### 2. Clone + Node dependencies
 
 ```bash
 git clone https://github.com/jackwallner/any-song-clone-hero-cli.git
 cd any-song-clone-hero-cli
+npm install          # installs dotenv and other Node deps
 chmod +x index.js
 ```
 
-### Optional: Gemini AI Enhancement
+### 3. Python dependencies
+
+The audio analysis runs in Python (librosa, numpy, scipy). Install them into a
+project virtualenv so they don't collide with your system Python:
 
 ```bash
-export GEMINI_API_KEY="your-key-here"
-# Or create a .env file
-cp .env.example .env
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 ```
+
+`index.js` automatically uses `.venv/bin/python3` when the `.venv/` folder
+exists, so you don't need to activate the virtualenv each session. If there is
+no `.venv/`, it falls back to the system `python3` (whose packages must then
+satisfy `requirements.txt`).
+
+### 4. Optional: Gemini AI Enhancement
+
+The `--gemini` flag needs a Google Gemini API key. Put it in a `.env` file in
+the project root:
+
+```bash
+cp .env.example .env        # then edit .env and set your key
+# .env should contain:
+# GEMINI_API_KEY=your-key-here
+```
+
+Check what's configured with `./index.js -- keys`.
+
+### Notes
+
+- **Browser cookies:** yt-dlp is invoked with `--cookies-from-browser` to make
+  YouTube downloads more reliable. On macOS this triggers a keychain prompt to
+  read "Chrome Safe Storage" — that's expected. Close Chrome first if the
+  cookie database is locked.
 
 ## Usage
 

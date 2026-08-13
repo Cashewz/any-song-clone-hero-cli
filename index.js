@@ -9,6 +9,11 @@ const readline = require('readline');
 const { downloadSong } = require('./lib/download');
 const { generateSongIni } = require('./lib/songini');
 
+// Prefer the project virtualenv's interpreter if present, so numpy/librosa/etc.
+// resolve without the user having to activate the venv each session.
+const VENV_PYTHON = path.join(__dirname, '.venv', 'bin', 'python3');
+const PYTHON = fs.existsSync(VENV_PYTHON) ? VENV_PYTHON : 'python3';
+
 const CLONE_HERO_DIR = path.join(require('os').homedir(), 'Desktop', 'Clone Hero');
 const OUTPUT_DIR = path.join(__dirname, 'output');
 const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
@@ -169,7 +174,7 @@ async function runPipeline(spotifyUrl, options = {}) {
   console.log('Step 1/5: Resolving Spotify link...');
   let metadata;
   try {
-    const result = execFileSync('python3', [path.join(__dirname, 'python', 'spotify.py'), spotifyUrl], {
+    const result = execFileSync(PYTHON, [path.join(__dirname, 'python', 'spotify.py'), spotifyUrl], {
       encoding: 'utf-8',
       timeout: 30000
     });
@@ -215,7 +220,7 @@ async function runPipeline(spotifyUrl, options = {}) {
     console.log('\nStep 2.5/5: Fetching lyrics...');
     try {
       const lyricsResult = execFileSync(
-        'python3',
+        PYTHON,
         [path.join(__dirname, 'python', 'lyrics.py'), metadata.name, metadata.artist],
         { encoding: 'utf-8', timeout: 30000 }
       );
@@ -248,7 +253,7 @@ async function runPipeline(spotifyUrl, options = {}) {
     const analyzeArgs = [path.join(__dirname, 'python', 'analyze.py'), audioPath];
     if (useGemini) analyzeArgs.push('--gemini');
     if (fetchLyrics && lyricsData) analyzeArgs.push('--lyrics-file', path.join(workDir, 'lyrics.json'));
-    const result = execFileSync('python3', analyzeArgs, {
+    const result = execFileSync(PYTHON, analyzeArgs, {
       encoding: 'utf-8',
       timeout: 120000,
       maxBuffer: 50 * 1024 * 1024,
@@ -301,7 +306,7 @@ async function runPipeline(spotifyUrl, options = {}) {
   fs.writeFileSync(metadataJson, JSON.stringify(fullMetadata));
   
   try {
-    const chart = execFileSync('python3', [path.join(__dirname, 'python', 'generate_chart.py'), analysisJson, metadataJson], {
+    const chart = execFileSync(PYTHON, [path.join(__dirname, 'python', 'generate_chart.py'), analysisJson, metadataJson], {
       encoding: 'utf-8',
       timeout: 10000
     });
@@ -362,7 +367,7 @@ async function processPlaylist(playlistUrl, options = {}) {
   let playlistData;
   try {
     const result = execFileSync(
-      'python3',
+      PYTHON,
       [path.join(__dirname, 'python', 'playlist.py'), playlistUrl],
       { encoding: 'utf-8', timeout: 30000 }
     );
